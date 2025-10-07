@@ -1,0 +1,59 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "gnetId": null,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "UPS Voltages",
+      "gridPos": {"h": 12, "w": 24, "x": 0, "y": 0},
+      "lines": true,
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "mysql", "uid": "ups-mysql"},
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(`timestamp`, 5s), AVG(voltage) AS value, 'UPS1' AS metric FROM voltages WHERE $__timeFilter(`timestamp`) AND ups_id = 1 GROUP BY 1 ORDER BY 1;",
+          "legendFormat": "UPS1"
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "mysql", "uid": "ups-mysql"},
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(`timestamp`, 5s), AVG(voltage) AS value, 'UPS2' AS metric FROM voltages WHERE $__timeFilter(`timestamp`) AND ups_id = 2 GROUP BY 1 ORDER BY 1;",
+          "legendFormat": "UPS2"
+        },
+        {
+          "refId": "C",
+          "datasource": {"type": "mysql", "uid": "ups-mysql"},
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(`timestamp`, 5s), AVG(voltage) AS value, 'UPS3' AS metric FROM voltages WHERE $__timeFilter(`timestamp`) AND ups_id = 3 GROUP BY 1 ORDER BY 1;",
+          "legendFormat": "UPS3"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "volt"},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "UPS1"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "green"}}]},
+          {"matcher": {"id": "byName", "options": "UPS2"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "blue"}}]},
+          {"matcher": {"id": "byName", "options": "UPS3"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "orange"}}]}
+        ]
+      },
+      "options": {"legend": {"displayMode": "list", "placement": "bottom"}}
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["ups", "voltage"],
+  "templating": {"list": []},
+  "time": {"from": "now-6h", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "UPS Voltages",
+  "version": 1
+}
+

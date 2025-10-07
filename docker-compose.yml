@@ -1,0 +1,96 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: ups_db
+    restart: unless-stopped
+    env_file:
+      - ./env/db.env
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  laravel:
+    build: ./laravel-app
+    container_name: ups_laravel
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - ./env/laravel.env
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      LOG_CHANNEL: daily
+    ports:
+      - "8000:8000"
+    volumes:
+      - laravel_storage:/var/www/html/storage
+      - laravel_vendor:/var/www/html/vendor
+      - ./logs/laravel:/var/www/html/storage/logs
+    # healthcheck removed to avoid false negatives during boot
+
+  collector:
+    build: ./collector
+    container_name: ups_collector
+    restart: unless-stopped
+    depends_on:
+      laravel:
+        condition: service_started
+    links:
+      - laravel
+    env_file:
+      - ./env/collector.env
+    environment:
+      LOG_PATH: /var/log/collector/app.log
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./logs/collector:/var/log/collector
+
+  modbus:
+    build: ./modbus-server
+    container_name: ups_modbus
+    restart: unless-stopped
+    environment:
+      MODBUS_PORT: 1502
+      UPS1: 2305
+      UPS2: 2310
+      UPS3: 2295
+    ports:
+      - "1502:1502"
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: ups_grafana
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+
+networks:
+  default:
+    name: ups_net
+
+volumes:
+  db_data:
+  grafana_data:
+  laravel_storage:
+  laravel_vendor:
+
+
